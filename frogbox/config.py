@@ -104,6 +104,9 @@ class CheckpointDefinition(StrictModel):
         Name of metric to compare (optional).
     mode : CheckpointMode
         Whether to priority maximum or minimum metric value.
+    filename_prefix : str
+        Prefix to add to checkpoint filename.
+        Defaults to `"checkpoint"`.
     """
 
     interval: EventStep | LogInterval = EventStep.EPOCH_COMPLETED
