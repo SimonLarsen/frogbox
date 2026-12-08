@@ -18,6 +18,7 @@ from torchmetrics import Metric
 from ..config import (
     Config,
     LossDefinition,
+    MetricDefinition,
     ModelDefinition,
     ObjectDefinition,
     OptimizerDefinition,
@@ -35,7 +36,7 @@ from ..engines.engine import (
 from ..engines.events import MatchableEvent
 from ..handlers.checkpoint import Checkpoint
 from ..handlers.composite_loss_logger import CompositeLossLogger
-from ..handlers.metric_logger import MetricLogger
+from ..handlers.metric_logger import MetricLogger, MetricTransform
 from ..handlers.optimizer_logger import OptimizerLogger
 from .composite_loss import CompositeLoss
 from .name_generation import generate_name
@@ -56,6 +57,7 @@ class Pipeline(ABC):
     _datasets: dict[str, Dataset]
     _loaders: dict[str, DataLoader]
     _metrics: dict[str, Metric]
+    _metric_transforms: dict[str, MetricTransform]
 
     _run_name: str | None = None
 
@@ -124,6 +126,7 @@ class Pipeline(ABC):
 
             MetricLogger(
                 metrics=self._metrics,
+                transforms=self._metric_transforms,
                 log_function=self.log,
                 prefix="metrics/",
             ).attach(self.evaluator)
@@ -316,14 +319,20 @@ class Pipeline(ABC):
 
     def _create_metrics(
         self,
-        config: Mapping[str, ObjectDefinition],
+        config: Mapping[str, MetricDefinition],
     ) -> None:
         self._metrics = {}
+        self._metric_transforms = {}
         for label, conf in config.items():
             self._metrics[label] = create_object_from_config(
                 config=conf,
                 sync_on_compute=False,
             ).to(self.device)
+
+            if conf.transform is not None:
+                self._metric_transforms[label] = create_object_from_config(
+                    config=conf.transform,
+                )
 
     def _get_checkpoint_dict(self) -> tuple[Mapping[str, Any], Sequence[str]]:
         to_save: dict[str, Any] = {"trainer": self.trainer}

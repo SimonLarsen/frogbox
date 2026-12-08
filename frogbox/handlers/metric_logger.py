@@ -1,20 +1,24 @@
 from collections.abc import Callable, Mapping
-from typing import Any
+from typing import Any, TypeAlias
 
 from torchmetrics import Metric
 
 from ..engines.engine import Engine
 from ..engines.events import EventStep
 
+MetricTransform: TypeAlias = Callable[..., Any]
+
 
 class MetricLogger:
     def __init__(
         self,
         metrics: Mapping[str, Metric],
+        transforms: Mapping[str, MetricTransform],
         log_function: Callable[[Any], None],
         prefix: str | None = None,
     ):
         self._metrics = metrics
+        self._transforms = transforms
         self._log_function = log_function
         if prefix is None:
             prefix = ""
@@ -32,7 +36,10 @@ class MetricLogger:
         )
 
     def _handle_output(self, outputs) -> None:
-        for metric in self._metrics.values():
+        for label, metric in self._metrics.items():
+            transform = self._transforms.get(label)
+            if transform is not None:
+                outputs = transform(*outputs)
             metric(*outputs)
 
     def _epoch_started(self) -> None:

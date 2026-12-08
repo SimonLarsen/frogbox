@@ -301,18 +301,32 @@ class ModelDefinition(ObjectDefinition):
 
 class LossDefinition(ObjectDefinition):
     """
-    Loss function definition
+    Loss function definition.
 
     Attributes
     ----------
     weight
         Loss function weight.
     transform
-        Callable that loss function inputs are passed through before being passed
-        to the loss function.
+        Callable that inputs are passed through before being passed to the loss
+        function.
     """
 
     weight: float = 1.0
+    transform: ObjectDefinition | None = None
+
+
+class MetricDefinition(ObjectDefinition):
+    """
+    Metric definition.
+
+    Attributes
+    ----------
+    transform:
+        Callable that inputs are passed through before being passed to the
+        metric function.
+    """
+
     transform: ObjectDefinition | None = None
 
 
@@ -389,7 +403,7 @@ class Config(StrictModel):
     )
     datasets: Mapping[str, ObjectDefinition]
     loaders: Mapping[str, ObjectDefinition] = {}
-    metrics: Mapping[str, ObjectDefinition] = {}
+    metrics: Mapping[str, MetricDefinition] = {}
     callbacks: Sequence[CallbackDefinition] = []
 
     @field_validator("datasets")
